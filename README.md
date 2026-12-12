@@ -4,27 +4,29 @@
 
 底包来自 [zhishixuebao-0791/K40_Win11](https://github.com/zhishixuebao-0791/K40_Win11)——Mu-Silicium 的 alioth UEFI + 自编译 ACPI/DSDT。本仓库只做三件事：**收纳产物、固化流程、记录版本差异**。
 
-## 一、现在能到哪一步
+## 一、现在真实到哪一步
 
 | 环节 | 状态 | 说明 |
 | --- | --- | --- |
-| UEFI 引导 | ✅ | `Mu-alioth-*.img` 可直接 `fastboot boot` |
-| Windows 启动 | ✅ | 需 UEFI + 分区 + BCD 三件套，上游记录中已多次进到桌面 |
-| 存储（Mass Storage） | ✅ | UFS 以 USB 磁盘方式暴露给 PC，可在 PC 上分区、DISM 部署 |
-| 显示 / 触摸 | ✅ 基本可用 | |
-| 音频 / 摄像头 / 传感器 | ❌ | 仍在 ACPI（PEP / IORT / DBG2）与驱动实验阶段 |
+| UEFI 引导 | ✅ | `Mu-alioth-*.img` 可直接 `fastboot boot`，可持久化到 boot_a |
+| Windows 启动 | ✅ | 可部署、可进桌面、可长期使用 |
+| 存储（Mass Storage） | ✅ | UFS 以 USB 磁盘方式暴露给 PC，可分区、DISM 部署 |
+| 显示 / USB 键鼠 / USB 网卡 | ✅ | 可用 |
+| 音频 / 相机 / 传感器 | ❌ | 卡在 PEP0 桩驱动的 `0x7B`，详见 [docs/05](docs/05-项目断点与剩余工作.md) |
 
-> 上表是上游 2026 年构建与实机记录的综合结论，你的机器固件版本、分区表不同，结果可能不同。
+> 2026-10-23 Phase19a/19b 连续 6 次启动全部 `0x7B`（`0xC0000034`），之后项目就停在那里。每条待办具体卡在哪、哪些必须实机，见 [docs/05-项目断点与剩余工作.md](docs/05-项目断点与剩余工作.md)。
 
 ## 二、仓库结构
 
 ```
 ├── artifacts/            产物清单与校验值（二进制走 Release，不进 git）
-├── docs/01-刷机流程.md    fastboot → UEFI → 分区 → DISM → BCD
+├── docs/01-刷机流程.md
 ├── docs/02-系统与驱动准备.md
 ├── docs/03-镜像阶段对照.md
 ├── docs/04-风险与回滚.md
-├── scripts/              拉取、刷写、恢复脚本
+├── docs/05-项目断点与剩余工作.md
+├── docs/06-诊断实验-Start3.md
+├── scripts/              拉取、刷写、恢复、诊断脚本
 └── .github/workflows/    CI：自动镜像上游 alioth 镜像到 Release
 ```
 
@@ -65,6 +67,8 @@ sha256sum -c artifacts/SHA256SUMS.txt
 | [docs/02-系统与驱动准备.md](docs/02-系统与驱动准备.md) | Windows ARM64 镜像、驱动两层结构、离线注入 |
 | [docs/03-镜像阶段对照.md](docs/03-镜像阶段对照.md) | 27 个 alioth 镜像分别改了什么 |
 | [docs/04-风险与回滚.md](docs/04-风险与回滚.md) | 变砖救法、槽位切换、备份 |
+| [docs/05-项目断点与剩余工作.md](docs/05-项目断点与剩余工作.md) | 停在哪、为什么停、三条路线 |
+| [docs/06-诊断实验-Start3.md](docs/06-诊断实验-Start3.md) | 20 分钟判别实验：pep0stub 改按需启动 |
 
 ## 六、免责声明
 
