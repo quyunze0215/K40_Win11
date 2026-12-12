@@ -1,0 +1,53 @@
+name: Mirror alioth UEFI artifacts
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'artifacts/SHA256SUMS.txt'
+      - '.github/workflows/mirror-artifacts.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 下载上游 alioth 镜像
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          base="https://raw.githubusercontent.com/zhishixuebao-0791/K40_Win11/main/UEFI-Images"
+          while read -r hash name; do
+            [ -z "${name:-}" ] && continue
+            echo "→ $name"
+            curl -fL --retry 3 --retry-delay 2 -o "dist/$name" "$base/$name"
+          done < artifacts/SHA256SUMS.txt
+
+      - name: 校验 SHA256
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -c ../artifacts/SHA256SUMS.txt
+
+      - name: 打包
+        run: |
+          set -euo pipefail
+          cd dist
+          zip -9 -q ../alioth-uefi-images.zip ./*.img
+          cd ..
+          sha256sum alioth-uefi-images.zip > alioth-uefi-images.zip.sha256
+          ls -lh alioth-uefi-images.zip
+
+      - name: 发布到 Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release view uefi-images >/dev/null 2>&1 || \
+            gh release create uefi-images --title "alioth UEFI 镜像包" --notes "CI 自动镜像上游 K40_Win11 的 alioth 镜像，校验值见 SHA256SUMS.txt。"
+          gh release upload uefi-images alioth-uefi-images.zip alioth-uefi-images.zip.sha256 artifacts/SHA256SUMS.txt --clobber

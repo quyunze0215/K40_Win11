@@ -1,0 +1,10 @@
+# 下载下来的镜像不入库，走 Release
+artifacts/uefi/
+
+# 构建与日志
+*.log
+dist/
+
+# 系统垃圾
+.DS_Store
+Thumbs.db
